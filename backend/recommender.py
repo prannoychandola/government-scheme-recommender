@@ -176,7 +176,8 @@ def _score_one(scheme: dict[str, str], profile: dict[str, Any]) -> dict[str, Any
             user_value = profile.get("employment_status")
         if not user_value:
             continue
-        matcher = _matches_gender if profile_key == "gender" else _matches_text\n        match = matcher(user_value, scheme[scheme_key])
+        matcher = _matches_gender if profile_key == "gender" else _matches_text
+        match = matcher(user_value, scheme[scheme_key])
         if match is False:
             return None
         if match is True:
