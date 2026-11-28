@@ -1,5 +1,7 @@
 # 🏛️ Government Scheme Recommender
 
+[![Tests](https://github.com/prannoychandola/government-scheme-recommender/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/prannoychandola/government-scheme-recommender/actions/workflows/tests.yml)
+
 ### A transparent, CSV-backed chatbot for exploring Indian public programmes
 
 ![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
@@ -191,7 +193,7 @@ Run the test suite from the project root:
 python -m unittest discover -s tests -v
 ```
 
-Coverage includes catalogue integrity, explicit eligibility filtering, recommendation explanations, invalid chatbot input, numeric parsing, skip handling, the full conversation flow, API validation, and scheme details.
+Coverage includes catalogue integrity, eligibility filtering, whole-term and gender matching, recommendation explanations, invalid chatbot input, numeric parsing, skip handling, the full conversation flow, API validation, and scheme details. GitHub Actions runs the suite on Python 3.11 and 3.12.
 
 ## 🖼️ Screenshots
 

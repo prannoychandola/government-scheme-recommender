@@ -56,6 +56,29 @@ class RecommenderTests(unittest.TestCase):
         results = recommend_schemes(self.schemes, {"employment_status": "Student"})
         self.assertIn("EDU001", {item["scheme_id"] for item in results})
 
+    @staticmethod
+    def _example_scheme(**overrides):
+        scheme = {
+            "scheme_id": "TEST", "scheme_name": "Example scheme", "government_department": "Test",
+            "category": "Social welfare", "description": "Test", "eligibility_criteria": "Unknown - verify",
+            "minimum_age": "Unknown - verify", "maximum_age": "Unknown - verify",
+            "gender_eligibility": "All genders", "income_limit": "Unknown - verify",
+            "state_eligibility": "All India", "education_requirement": "Unknown - verify",
+            "occupation_requirement": "Unknown - verify", "benefits": "Unknown - verify",
+            "application_process": "Unknown - verify", "official_website": "https://example.gov.in",
+            "required_documents": "Unknown - verify", "verification_status": "Test", "source_note": "Test",
+        }
+        scheme.update(overrides)
+        return scheme
+
+    def test_gender_matching_does_not_confuse_man_with_woman(self):
+        scheme = self._example_scheme(gender_eligibility="Women")
+        self.assertEqual(recommend_schemes([scheme], {"gender": "Man"}), [])
+        self.assertEqual(len(recommend_schemes([scheme], {"gender": "Woman"})), 1)
+
+    def test_text_matching_respects_negation_and_word_boundaries(self):
+        scheme = self._example_scheme(state_eligibility="Not Maharashtra")
+        self.assertEqual(recommend_schemes([scheme], {"state": "Maharashtra"}), [])
 
 class ApiTests(unittest.TestCase):
     def setUp(self):

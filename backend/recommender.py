@@ -79,9 +79,43 @@ def _matches_text(user_value: Any, scheme_value: str) -> bool | None:
     rule = scheme_value.casefold().strip()
     if rule in {"all india", "all states", "all genders", "any", "open to all"}:
         return True
-    return value in rule or rule in value
+    terms = value.split()
+    if not terms:
+        return None
+    pattern_terms = [re.escape(term) for term in terms]
+    pattern_terms[-1] += "s?"
+    pattern = r"[\s-]+".join(pattern_terms)
+    expression = re.compile(rf"(?<![\w]){pattern}(?![\w])")
+    matches = list(expression.finditer(rule))
+    if not matches:
+        return False
+    for match in matches:
+        prefix = rule[max(0, match.start() - 48):match.start()]
+        negated = re.search(r"(?:\b(?:not|except|excluding)\s+(?:(?:the|state\s+of)\s+)*|non-)$", prefix)
+        if not negated:
+            return True
+    return False
 
 
+def _matches_gender(user_value: Any, scheme_value: str) -> bool | None:
+    if _unknown(scheme_value) or not user_value:
+        return None
+    value = re.sub(r"[^a-z]", "", str(user_value).casefold())
+    aliases = {
+        "woman": {"woman", "women", "female"},
+        "women": {"woman", "women", "female"},
+        "female": {"woman", "women", "female"},
+        "man": {"man", "men", "male"},
+        "men": {"man", "men", "male"},
+        "male": {"man", "men", "male"},
+    }
+    candidates = aliases.get(value, {str(user_value).casefold().strip()})
+    matches = [_matches_text(candidate, scheme_value) for candidate in candidates]
+    if any(match is True for match in matches):
+        return True
+    if all(match is False for match in matches):
+        return False
+    return None
 def _matches_category(user_value: Any, criteria: str) -> bool | None:
     if _unknown(criteria) or not user_value:
         return None
@@ -142,7 +176,8 @@ def _score_one(scheme: dict[str, str], profile: dict[str, Any]) -> dict[str, Any
             user_value = profile.get("employment_status")
         if not user_value:
             continue
-        match = _matches_text(user_value, scheme[scheme_key])
+        matcher = _matches_gender if profile_key == "gender" else _matches_text
+        match = matcher(user_value, scheme[scheme_key])
         if match is False:
             return None
         if match is True:
