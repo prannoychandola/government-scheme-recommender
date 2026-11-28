@@ -85,13 +85,13 @@ def _matches_text(user_value: Any, scheme_value: str) -> bool | None:
     pattern_terms = [re.escape(term) for term in terms]
     pattern_terms[-1] += "s?"
     pattern = r"[\s-]+".join(pattern_terms)
-    expression = re.compile(rf"(?<![\\w]){pattern}(?![\\w])")
+    expression = re.compile(rf"(?<![\w]){pattern}(?![\w])")
     matches = list(expression.finditer(rule))
     if not matches:
         return False
     for match in matches:
         prefix = rule[max(0, match.start() - 48):match.start()]
-        negated = re.search(r"(?:\\b(?:not|except|excluding)\\s+(?:(?:the|state\\s+of)\\s+)*|non-)$", prefix)
+        negated = re.search(r"(?:\b(?:not|except|excluding)\s+(?:(?:the|state\s+of)\s+)*|non-)$", prefix)
         if not negated:
             return True
     return False
