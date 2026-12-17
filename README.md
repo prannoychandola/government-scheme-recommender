@@ -4,11 +4,22 @@
 
 A full-stack Python web application for discovering, comparing and tracking Indian public schemes. Built with **Flask, SQLite, HTML/CSS and JavaScript**, with a transparent rule-based recommendation engine.
 
-**[Live application](https://government-scheme-recommender.onrender.com/)** · **[Source code](https://github.com/prannoychandola/government-scheme-recommender)**
+**[Live application](https://government-scheme-recommender.onrender.com/)** · **[Automated checks](https://github.com/prannoychandola/government-scheme-recommender/actions)** · **[Deployment implementation commit](https://github.com/prannoychandola/government-scheme-recommender/commit/a3a5675842e4da7fe042dbc5a7fea2b74cac3a0b)**
 
 > Independent educational project, not a government service. Catalogue records are directory-level entries, not independently verified eligibility rules. Confirm current terms on official portals. Do not enter Aadhaar numbers, bank details, passwords or other sensitive identifiers.
 
 ![Sarkari Saathi dashboard running locally](docs/dashboard-preview.jpg)
+
+## Quick product tour
+
+**Current deployment:** the database-backed release was successfully deployed to Render on 18 December 2026 (IST). The public dashboard returned 100 catalogue entries in 9 focus areas, and a live save/remove smoke check confirmed server-side shortlist writes. The temporary verification entry was removed.
+
+1. Open **Explore**; search, choose a focus area or browse the catalogue pages.
+2. Open a scheme's details and select up to three records to compare.
+3. Open **Find matches** and follow the guided questions to inspect explainable recommendations.
+4. Save a candidate to **My shortlist** and update its self-reported tracking status.
+
+The demo requires no account. It does not submit applications, determine eligibility, or synchronize with government services.
 
 ## Product workflows
 
@@ -120,7 +131,7 @@ Open http://127.0.0.1:5000. The application initializes its database and private
 python -m unittest discover -s tests -v
 ```
 
-The suite covers catalogue contracts, recommendation rules and validation, chat transitions, filtered and paginated queries, comparisons, workspace CRUD/idempotency, cross-browser isolation, CSRF validation, restart persistence, catalogue reseeding, expiry and security headers.
+The 30-test Python suite covers catalogue contracts, recommendation rules and validation, chat transitions, filtered and paginated queries, comparisons, workspace CRUD/idempotency, cross-browser isolation, CSRF validation, restart persistence, catalogue reseeding, expiry and security headers.
 
 To exercise the frontend in Chromium:
 
