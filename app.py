@@ -6,7 +6,7 @@ from typing import Any
 from flask import Flask, jsonify, render_template, request
 
 from backend.chatbot import handle_chat
-from backend.recommender import load_schemes, recommend_schemes
+from backend.recommender import load_schemes, normalise_profile, recommend_schemes
 
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -65,6 +65,8 @@ def create_app(data_path: str | Path | None = None) -> Flask:
         if not isinstance(profile, dict) or not isinstance(stage, str):
             return jsonify({"error": "Profile must be an object and stage must be text."}), 400
         try:
+            # The chat profile is client-supplied too: validate before reflecting or matching it.
+            normalise_profile(profile)
             result = handle_chat(message, profile, stage, schemes())
         except ValueError as error:
             return jsonify({"error": str(error)}), 400

@@ -12,6 +12,9 @@
   const dialogContent = document.querySelector("#dialog-content");
   const toast = document.querySelector("#toast");
   const state = { profile: {}, stage: "start", busy: false, started: false, schemes: new Map() };
+  let chatRequest = null;
+  let generation = 0;
+  let detailRequest = null;
 
   const escapeHTML = (value) => String(value ?? "").replace(/[&<>"']/g, (character) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
@@ -45,11 +48,12 @@
     messages.scrollTop = messages.scrollHeight;
   }
 
-  async function api(path, body) {
+  async function api(path, body, signal) {
     const response = await fetch(path, {
       method: body ? "POST" : "GET",
       headers: body ? { "Content-Type": "application/json" } : {},
       body: body ? JSON.stringify(body) : undefined,
+      signal,
     });
     const payload = await response.json();
     if (!response.ok) throw new Error(payload.error || "The request could not be completed.");
@@ -152,11 +156,15 @@
     if (!message && state.stage !== "start" && !document.querySelector(".skip-button")) return;
     if (message) addMessage(message, "user");
     state.busy = true;
+    const requestGeneration = generation;
+    const controller = new AbortController();
+    chatRequest = controller;
     assistantStatus.textContent = "Checking the catalogue…";
     renderComposer({ options: state.currentOptions, optional: state.currentOptional });
     setTyping(true);
     try {
-      const result = await api("/api/chat", { message, profile: state.profile, stage: state.stage });
+      const result = await api("/api/chat", { message, profile: state.profile, stage: state.stage }, controller.signal);
+      if (requestGeneration !== generation || controller.signal.aborted) return;
       setTyping(false);
       state.profile = result.profile || state.profile;
       state.stage = result.stage || "complete";
@@ -169,11 +177,14 @@
       if (result.recommendations) renderRecommendations(result.recommendations);
       renderComposer(result);
     } catch (error) {
+      if (requestGeneration !== generation || controller.signal.aborted) return;
       setTyping(false);
       addMessage(error.message);
       renderComposer({ options: state.currentOptions, optional: state.currentOptional });
       showToast(error.message);
     } finally {
+      if (requestGeneration !== generation) return;
+      chatRequest = null;
       state.busy = false;
       restartButton.disabled = false;
       composerArea.querySelectorAll("button").forEach((button) => { button.disabled = false; });
@@ -183,6 +194,13 @@
   }
 
   function reset() {
+    generation++;
+    chatRequest?.abort();
+    detailRequest?.abort();
+    chatRequest = null;
+    detailRequest = null;
+    if (dialog.open) dialog.close();
+    state.schemes.clear();
     state.profile = {};
     state.stage = "start";
     state.busy = false;
@@ -211,8 +229,12 @@
   }
 
   async function showDetails(id) {
+    detailRequest?.abort();
+    const controller = new AbortController();
+    detailRequest = controller;
     try {
-      const payload = await api(`/api/scheme/${encodeURIComponent(id)}`);
+      const payload = await api(`/api/scheme/${encodeURIComponent(id)}`, undefined, controller.signal);
+      if (controller.signal.aborted) return;
       const scheme = payload.scheme;
       dialogTitle.textContent = scheme.scheme_name;
       const website = /^https:\/\//i.test(scheme.official_website)
@@ -230,9 +252,11 @@
           <section class="detail-item wide"><h3>Official website</h3><p>${website}</p></section>
           ${detailItem("Source note", scheme.source_note, true)}
         </div>`;
-      dialog.showModal();
+      if (!dialog.open) dialog.showModal();
     } catch (error) {
-      showToast(error.message);
+      if (!controller.signal.aborted) showToast(error.message);
+    } finally {
+      if (detailRequest === controller) detailRequest = null;
     }
   }
 

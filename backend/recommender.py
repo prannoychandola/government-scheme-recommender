@@ -46,7 +46,7 @@ def _number(value: Any) -> float | None:
     return float(found.group(0).replace(",", "")) if found else None
 
 
-def _normalise_profile(profile: dict[str, Any]) -> dict[str, Any]:
+def normalise_profile(profile: dict[str, Any]) -> dict[str, Any]:
     allowed = {
         "interests", "age", "state", "gender", "annual_income", "education",
         "employment_status", "occupation", "category",
@@ -54,7 +54,31 @@ def _normalise_profile(profile: dict[str, Any]) -> dict[str, Any]:
     unknown_keys = set(profile) - allowed
     if unknown_keys:
         raise ValueError(f"Unsupported profile field: {sorted(unknown_keys)[0]}")
-    clean = {key: value for key, value in profile.items() if value is not None and str(value).strip()}
+    clean: dict[str, Any] = {}
+    for key, value in profile.items():
+        if value is None or (isinstance(value, str) and not value.strip()):
+            continue
+        if isinstance(value, bool):
+            raise ValueError(f"{key.replace('_', ' ').title()} must not be a boolean.")
+        if key == "interests":
+            if isinstance(value, list):
+                if len(value) > 20 or any(
+                    not isinstance(term, str) or not term.strip() or len(term) > 120 for term in value
+                ):
+                    raise ValueError("Interests must contain at most 20 non-empty text items up to 120 characters.")
+                clean[key] = [term.strip() for term in value]
+            elif isinstance(value, str) and len(value) <= 120:
+                clean[key] = value.strip()
+            else:
+                raise ValueError("Interests must be text or a list of text items.")
+        elif key in PROFILE_LIMITS:
+            if not isinstance(value, (int, float, str)):
+                raise ValueError(f"{key.replace('_', ' ').title()} must be a number.")
+            clean[key] = value
+        else:
+            if not isinstance(value, str) or len(value) > 120:
+                raise ValueError(f"{key.replace('_', ' ').title()} must be text up to 120 characters.")
+            clean[key] = value.strip()
     for key, (minimum, maximum) in PROFILE_LIMITS.items():
         if key in clean:
             try:
@@ -136,7 +160,7 @@ def _score_one(scheme: dict[str, str], profile: dict[str, Any]) -> dict[str, Any
     interests = profile.get("interests", [])
     if isinstance(interests, str):
         interests = [part.strip() for part in re.split(r"[,;]", interests) if part.strip()]
-    interest_terms = [str(term).casefold() for term in interests]
+    interest_terms = [term.strip().casefold() for term in interests if term.strip()]
     category = scheme["category"].casefold()
     name = scheme["scheme_name"].casefold()
     if any(term in category or category in term or term in name for term in interest_terms):
@@ -208,7 +232,7 @@ def _score_one(scheme: dict[str, str], profile: dict[str, Any]) -> dict[str, Any
 
 
 def recommend_schemes(schemes: list[dict[str, str]], profile: dict[str, Any], limit: int = 12) -> list[dict[str, Any]]:
-    clean = _normalise_profile(profile)
+    clean = normalise_profile(profile)
     ranked = [result for scheme in schemes if (result := _score_one(scheme, clean)) is not None]
     ranked.sort(key=lambda result: (result["relevance_score"], result["scheme_name"].casefold()), reverse=True)
     return ranked[:max(1, min(int(limit), 50))]

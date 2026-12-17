@@ -219,3 +219,5 @@ Try the [live application](https://government-scheme-recommender.onrender.com/) 
 ## 🔐 Privacy and Safety
 
 The app does not request Aadhaar numbers, bank account information, passwords, or payment details. It does not persist conversation profiles. Avoid entering sensitive personal information, and use official government channels for applications and authoritative eligibility guidance.
+
+**Reliability:** Both recommendation and chat routes validate client-supplied profile field types, numeric ranges and bounded interest lists. Browser restart cancels in-flight chat/detail requests and invalidates stale responses. Scheme details use latest-request-wins behavior. Catalogue contents and official-verification caveats remain unchanged.

@@ -47,6 +47,12 @@ class RecommenderTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Age must be between"):
             recommend_schemes(self.schemes, {"age": 121})
 
+    def test_rejects_malformed_direct_profile_values(self):
+        for profile in ({"age": True}, {"annual_income": []}, {"state": ["Maharashtra"]},
+                        {"interests": [""]}, {"interests": [1]}, {"interests": 123}):
+            with self.subTest(profile=profile), self.assertRaises(ValueError):
+                recommend_schemes(self.schemes, profile)
+
     def test_category_does_not_match_unrelated_eligibility_prose(self):
         results = recommend_schemes(self.schemes, {"category": "General"})
         self.assertTrue(results)
@@ -161,6 +167,11 @@ class ApiTests(unittest.TestCase):
         response = handle_chat("how are you", {}, "complete", self.schemes)
         self.assertIn("explain why", response["reply"])
         self.assertEqual(response["stage"], "complete")
+
+    def test_chat_rejects_malformed_client_profile(self):
+        response = self.client.post("/api/chat", json={"stage": "start", "profile": {"age": True}})
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("error", response.get_json())
 
     def test_chat_rejects_malformed_input(self):
         self.assertEqual(self.client.post("/api/chat", data="bad", content_type="application/json").status_code, 400)
