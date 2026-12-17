@@ -1,77 +1,95 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#174a3d">
-  <meta name="description" content="A transparent, rule-based discovery tool for Indian government scheme listings.">
-  <title>Scheme Finder | Public Support Directory</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <meta name="description" content="Explore and compare Indian public schemes, get explainable recommendations, and manage a private shortlist.">
+  <title>Sarkari Saathi · Scheme Explorer</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script defer src="{{ url_for('static', filename='js/script.js') }}"></script>
 </head>
 <body>
-  <header class="topbar">
-    <a class="brand" href="/" aria-label="Scheme Finder home">
-      <span class="brand-mark" aria-hidden="true">IN</span>
-      <span><strong>Scheme Finder</strong><small>PUBLIC SUPPORT DIRECTORY</small></span>
-    </a>
-    <div class="topbar-meta"><span class="status-dot"></span> Local demo <span class="topbar-divider">|</span> Rule-based matching</div>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="#explore" aria-label="Sarkari Saathi home"><span class="brand-mark" aria-hidden="true">S</span><span><strong>Sarkari Saathi</strong><small>Public scheme explorer</small></span></a>
+      <nav aria-label="Main navigation">
+        <a href="#explore" data-view="explore" aria-current="page">Explore</a>
+        <a href="#matches" data-view="matches">Find matches</a>
+        <a href="#shortlist" data-view="shortlist">My shortlist <span class="nav-count" id="nav-count">0</span></a>
+      </nav>
+      <span class="independent">Independent project</span>
+    </div>
   </header>
 
-  <main class="app-shell">
-    <section class="intro" aria-labelledby="page-title">
-      <div>
-        <p class="eyebrow">INDIA · SCHEME DISCOVERY</p>
-        <h1 id="page-title">Find support that fits your situation.</h1>
-        <p class="intro-copy">Answer a few optional questions to explore relevant public programmes.</p>
-      </div>
-      <button id="restart-button" class="restart-button" type="button" title="Restart conversation" aria-label="Restart conversation" disabled>
-        <span aria-hidden="true">↻</span><span>Start over</span>
-      </button>
+  <main id="main" class="container">
+    <section id="view-explore" class="view">
+      <section class="hero">
+        <div class="hero-copy">
+          <h1>Find the support<br class="wide-only"> you’re looking for.</h1>
+          <p>Discover Indian government schemes, compare requirements and make an informed shortlist — all in one place.</p>
+          <div class="hero-stats"><div><strong id="hero-count">—</strong><span>schemes in the catalogue</span></div><div><strong id="hero-categories">—</strong><span>focus areas</span></div></div>
+        </div>
+        <aside class="hero-card">
+          <div class="hero-card-icon" aria-hidden="true">✳</div>
+          <h2>Not sure where to start?</h2>
+          <p>Answer a few optional questions to discover relevant opportunities, with reasons for each match.</p>
+          <a href="#matches" class="button button-accent">Find my matches <span aria-hidden="true">→</span></a>
+          <small>No account or personal details required.</small>
+        </aside>
+      </section>
+
+      <section class="catalogue" aria-labelledby="catalogue-title">
+        <div class="section-heading"><div><h2 id="catalogue-title">Explore schemes</h2><p>Browse by focus area or search for a specific benefit.</p></div><a href="#shortlist" class="text-link">View shortlist <span aria-hidden="true">→</span></a></div>
+        <div class="filter-panel">
+          <form id="search-form" class="search-row" role="search">
+            <label class="search-field"><span aria-hidden="true" class="search-icon"></span><input id="search" name="q" type="search" maxlength="120" placeholder="Search schemes, benefits, departments…" aria-label="Search schemes"></label>
+            <button class="button button-primary" type="submit">Search</button>
+            <label class="sort-label">Sort by <select id="sort"><option value="catalogue">Catalogue order</option><option value="name">Name A–Z</option></select></label>
+          </form>
+          <div class="chips" id="categories" aria-label="Filter by focus area"><button class="chip active" type="button" data-category="">All schemes</button></div>
+        </div>
+        <div class="results-heading"><p id="result-count" role="status">Loading schemes…</p><button id="reset-filters" class="text-button" type="button" hidden>Clear filters</button></div>
+        <div class="card-grid" id="catalogue-grid" aria-busy="true"></div>
+        <div id="pagination" class="pagination" aria-label="Catalogue pages"></div>
+      </section>
     </section>
 
-    <div class="workspace">
-      <aside class="context-panel" aria-label="Search information">
-        <div class="panel-block">
-          <div class="panel-heading"><span class="panel-icon" aria-hidden="true">◎</span><h2>Your search</h2></div>
-          <p>Share only what you are comfortable sharing. Skip anything you prefer not to answer.</p>
-          <div class="privacy-note"><span aria-hidden="true">◇</span><span>No Aadhaar, bank details or passwords are requested.</span></div>
-        </div>
-        <div class="panel-block categories-block">
-          <div class="panel-heading"><span class="panel-icon saffron" aria-hidden="true">▤</span><h2>Explore areas</h2></div>
-          <div id="category-list" class="category-list" aria-live="polite"><span class="skeleton-line"></span><span class="skeleton-line short"></span></div>
-        </div>
-        <div class="panel-footnote">
-          <span class="info-mark" aria-hidden="true">i</span>
-          <p>Suggestions are informational, not an eligibility decision. Always confirm details with the official department.</p>
-        </div>
-      </aside>
+    <section id="view-matches" class="view" hidden>
+      <div class="page-intro"><a href="#explore" class="text-link">← Explore schemes</a><h1>Find your matches</h1><p>Tell us what you’re looking for. Get a rule-based shortlist with clear reasons and criteria to verify.</p></div>
+      <div class="match-layout">
+        <section class="panel match-panel" aria-label="Guided scheme finder">
+          <div id="match-start"><span class="section-tag">GUIDED DISCOVERY</span><h2>Let’s narrow it down.</h2><p>Only your focus area is required. You can skip the other questions, and your answers remain temporary.</p><button id="start-match" class="button button-primary" type="button">Start finding matches <span aria-hidden="true">→</span></button></div>
+          <div id="match-question" hidden>
+            <div class="step-header"><span id="step-label">Question 1 of 9</span><button id="restart-question" class="text-button" type="button">Start over</button></div>
+            <progress id="progress" max="9" value="1"></progress>
+            <h2 id="question" tabindex="-1"></h2>
+            <p id="question-note" class="muted"></p>
+            <div id="options" class="option-grid"></div>
+            <form id="answer-form" class="answer-form"><label for="answer" id="answer-label">Your answer</label><div class="answer-row"><input id="answer" maxlength="100" autocomplete="off"><button class="button button-primary" type="submit">Continue →</button></div></form>
+            <button id="skip-answer" class="text-button skip-answer" type="button">Skip this question →</button>
+            <p id="match-error" class="error-text" role="alert"></p>
+          </div>
+          <div id="match-complete" hidden><span class="section-tag">YOUR RESULTS</span><h2 id="match-summary"></h2><p id="match-reply" role="status"></p><div class="actions"><button class="button button-outline" data-followup="why" type="button">How matches are ranked</button><button class="button button-outline" data-followup="more" type="button">Show more</button><button class="text-button" data-followup="restart" type="button">Start over</button></div></div>
+        </section>
+        <aside class="panel privacy-panel"><h3>How matching works</h3><ol><li>Choose your focus area.</li><li>Optionally add eligibility information.</li><li>Review candidates and their verification notes.</li></ol><div class="notice"><strong>Your privacy matters</strong><p>Answers are sent only to calculate recommendations, not stored in the application database. Results do not confirm eligibility.</p></div></aside>
+      </div>
+      <div id="match-results" hidden><div class="section-heading"><div><h2>Suggested schemes</h2><p>Review each match and confirm current terms on official sources.</p></div></div><div id="match-grid" class="card-grid"></div></div>
+    </section>
 
-      <section class="chat-panel" aria-label="Scheme finder conversation">
-        <div class="chat-toolbar">
-          <div class="assistant-identity"><span><strong>Government scheme desk</strong><small id="assistant-status">Ready when you are</small></span></div>
-          <div id="progress-label" class="progress-label" aria-live="polite"></div>
-        </div>
-        <div id="messages" class="messages" role="log" aria-live="polite" aria-relevant="additions text">
-          <div class="message-row assistant-row"><div class="message-bubble assistant-bubble">Hello. I can help you explore government scheme listings. We’ll take this one question at a time, and you can skip optional details.</div></div>
-          <div class="welcome-actions"><button id="begin-button" class="primary-button" type="button">Begin a search <span aria-hidden="true">→</span></button></div>
-        </div>
-        <div id="recommendations" class="recommendations" aria-live="polite"></div>
-        <div id="composer-area" class="composer-area">
-          <p class="composer-hint">Start a search to continue.</p>
-        </div>
-      </section>
-    </div>
-    <footer class="page-footer"><span>Scheme Finder · Informational discovery tool</span><a href="https://www.myscheme.gov.in/" target="_blank" rel="noreferrer">Visit MyScheme <span aria-hidden="true">↗</span></a></footer>
+    <section id="view-shortlist" class="view" hidden>
+      <div class="page-intro"><a href="#explore" class="text-link">← Explore schemes</a><h1>My shortlist</h1><p>Keep track of schemes you want to research, prepare for or have applied to.</p></div>
+      <section class="summary-grid" id="summary-grid" aria-label="Shortlist status summary"></section>
+      <div class="section-heading"><div><h2>Saved schemes</h2><p id="shortlist-description">Loading your private workspace…</p></div><button id="clear-workspace" class="text-button danger" type="button" hidden>Clear shortlist</button></div>
+      <div class="notice shortlist-notice"><strong>Private browser workspace.</strong> No sign-in needed. Saves are stored on the server and tied to this browser for up to 30 days after your last change. Free-host restarts may reset the workspace. Tracking statuses are self-reported.</div>
+      <div id="shortlist-list" class="shortlist-list" aria-busy="true"></div>
+    </section>
+    <footer class="footer"><span>Sarkari Saathi · Independent educational project</span><span>Catalogue entries are not independently verified. Confirm current information on official portals.</span></footer>
   </main>
 
-  <dialog id="scheme-dialog" class="scheme-dialog" aria-labelledby="dialog-title">
-    <div class="dialog-header"><div><p class="eyebrow">SCHEME DETAILS</p><h2 id="dialog-title">Scheme name</h2></div><button id="close-dialog" class="icon-button" type="button" aria-label="Close details">×</button></div>
-    <div id="dialog-content" class="dialog-content"></div>
-  </dialog>
-  <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script src="{{ url_for('static', filename='js/script.js') }}" defer></script>
+  <aside class="compare-tray" id="compare-tray" aria-label="Compare selected schemes" hidden><div><strong id="compare-count">0 selected</strong><span id="compare-names"></span></div><div class="actions"><button type="button" id="clear-compare" class="text-button">Clear</button><button type="button" id="open-compare" class="button button-primary" disabled>Compare →</button></div></aside>
+  <dialog id="detail-dialog" class="dialog" aria-labelledby="dialog-title"><div class="dialog-header"><span id="dialog-type" class="section-tag">SCHEME DETAILS</span><button id="close-dialog" class="icon-button" aria-label="Close dialog" type="button">×</button></div><div id="dialog-content" class="dialog-content"><h2 id="dialog-title">Scheme details</h2></div></dialog>
+  <div id="toast" class="toast" role="status" hidden></div>
+  <noscript><div class="notice">Enable JavaScript to browse the catalogue and use the guided finder.</div></noscript>
 </body>
 </html>

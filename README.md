@@ -1,225 +1,156 @@
-# 🏛️ Government Scheme Recommender
+# Sarkari Saathi — Scheme Discovery & Application Workspace
 
 [![Tests](https://github.com/prannoychandola/government-scheme-recommender/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/prannoychandola/government-scheme-recommender/actions/workflows/tests.yml)
 
-### A transparent, CSV-backed chatbot for exploring Indian public programmes
+A full-stack Python web application for discovering, comparing and tracking Indian public schemes. Built with **Flask, SQLite, HTML/CSS and JavaScript**, with a transparent rule-based recommendation engine.
 
-![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
-![Flask](https://img.shields.io/badge/Flask-REST%20API-000000?logo=flask&logoColor=white)
-![Data](https://img.shields.io/badge/Data-CSV-2E7D32)
-![Matching](https://img.shields.io/badge/Matching-Rule--based-D98A32)
+**[Live application](https://government-scheme-recommender.onrender.com/)** · **[Source code](https://github.com/prannoychandola/government-scheme-recommender)**
 
-**[Open the live chatbot](https://government-scheme-recommender.onrender.com/)** · **[View the GitHub repository](https://github.com/prannoychandola/government-scheme-recommender)**
+> Independent educational project, not a government service. Catalogue records are directory-level entries, not independently verified eligibility rules. Confirm current terms on official portals. Do not enter Aadhaar numbers, bank details, passwords or other sensitive identifiers.
 
-> **Important:** This is an independent informational prototype, not a government service and not an eligibility decision. Scheme rules and availability can change. Verify details with the responsible department before applying. Never enter Aadhaar numbers, bank details, passwords, or other sensitive identifiers.
+![Sarkari Saathi dashboard running locally](docs/dashboard-preview.jpg)
 
-## 📖 Overview
+## Product workflows
 
-Finding public assistance can mean navigating many separate programmes and eligibility rules. This project provides a conversational way to explore a curated catalogue of Indian government schemes. It asks for relevant details progressively, then ranks candidate schemes using transparent rules and the fields available in a CSV dataset.
+- **Explore:** searchable, paginated catalogue of 100 distinct scheme records across nine focus areas; sort by name, filter by category, inspect detailed criteria.
+- **Find matches:** guided nine-step questionnaire, with eight optional questions, backend validation and explainable rule-based recommendations. Unknown criteria are flagged, rather than treated as confirmed matches.
+- **Compare:** choose two or three schemes and inspect requirements and benefits side by side.
+- **My shortlist:** save schemes to a private server-side workspace, track progress as saved, researching, ready to apply, or applied, and remove individual entries or the entire shortlist. Statuses are user-reported, not synchronized with government portals.
+- **Responsive UI:** desktop and mobile layouts, loading, empty and retry states, form labels, keyboard-operable controls, accessible native dialogs and reduced-motion support.
 
-The recommender is intentionally **rule-based**. It does not use machine learning, NLP, or an LLM, and it cannot confirm eligibility or guarantee benefits.
+## Architecture
 
-## ✨ Features
+```text
+Browser (HTML / CSS / JS)
+  ├─ Catalogue search, filters and comparison
+  ├─ Guided matching state (temporary)
+  └─ Shortlist UI
+            │ JSON REST API + signed session cookie
+            ▼
+Flask application (app.py)
+  ├─ Chat workflow + profile validation (backend/chatbot.py)
+  ├─ Rule-based ranking (backend/recommender.py)
+  └─ SQLite data access (backend/database.py)
+            │ parameterized queries / transactions
+            ▼
+SQLite database
+  ├─ categories      (1) ── (N) schemes
+  ├─ workspaces      (1) ── (N) saved_schemes
+  └─ schemes         (1) ── (N) saved_schemes
+            ▲
+            │ validated, transactional catalogue import
+CSV source — data/government_schemes.csv
+```
 
-- 💬 Guided conversation that collects information one question at a time
-- ⏭️ Optional questions can be skipped
-- 🗺️ Profile questions cover interests, age, state, gender, income, education, employment, occupation, and optionally shared category
-- 🧾 CSV-backed catalogue of 100 distinct scheme entries across nine support areas
-- ⚖️ Transparent ranking, match explanations, and explicit-rule exclusions
-- 🔎 Unknown or unverified criteria are identified instead of guessed
-- 🗂️ Scheme cards include benefits, eligibility notes, official links, and detailed views
-- 🔌 JSON API for catalogue search, recommendations, conversation, and scheme details
-- 📱 Responsive interface with loading, empty, validation-error, and restart states
-- 🔒 No user profile or conversation data is persisted by the application
-
-## 🛠️ Technology Stack
-
-| Area | Technology |
+| Layer | Technology / rationale |
 | --- | --- |
-| Language | Python 3.10+ |
-| Backend | Flask |
-| Data | CSV and Python standard-library `csv` module |
-| Frontend | HTML5, CSS3, vanilla JavaScript |
-| Production server | Gunicorn on Render |
-| Tests | Python `unittest` |
+| Frontend | Flask-rendered HTML shell, CSS, vanilla JavaScript and Fetch; no build chain required |
+| Backend | Python 3.11+, Flask application factory and JSON API |
+| Storage | SQLite with foreign keys, transactions, WAL, indexes and versioned schema |
+| Data ingestion | CSV validation, stable scheme IDs, SHA-256 fingerprint, idempotent reseeding |
+| Matching | Deterministic filters and relative rule-match ranking |
+| Deployment | Gunicorn, Render blueprint, health endpoint |
+| Quality | Python unittest integration & unit tests; GitHub Actions; Playwright smoke test |
 
-## 🧭 Architecture
+### Database design and ownership
 
-Flask serves the web interface and JSON API. The chatbot module validates answers and controls the conversation stages. The recommender loads the CSV, checks known criteria, calculates a relative match score, and explains each result.
+| Table | Key and purpose |
+| --- | --- |
+| `categories` | Category name primary key |
+| `schemes` | Scheme ID primary key; category FK, all original catalogue fields, ordering, active flag |
+| `workspaces` | Random anonymous workspace ID; last change timestamp |
+| `saved_schemes` | Composite key (workspace ID, scheme ID), both foreign keys; status, created and updated timestamps |
+| `metadata` | Catalogue fingerprint to avoid unnecessary reseeds |
 
-```text
-Visitor
-  │
-  ▼
-Chat interface (HTML / CSS / JavaScript)
-  │ JSON requests
-  ▼
-Flask API ─────── Chat flow and input validation
-  │
-  ├────────────── Rule-based recommendation engine
-  │                       │
-  └───────────────────────▼
-                    Scheme catalogue (CSV)
+Workspace IDs and CSRF tokens are generated server-side and carried in a signed, HttpOnly, SameSite cookie. Every write is scoped to the current workspace and checks the CSRF token. Parameterized SQL prevents user input from being interpreted as SQL. A repeated save is idempotent and does not reset tracking status. Catalogue updates mark removed records inactive without breaking saved-record references.
+
+There is no account authentication or cross-device sync. Questionnaire answers are sent for calculation but are not written to SQLite or the session cookie. Workspaces logically expire after 30 days since the last change, with expired rows removed on startup or subsequent write operations. The application does not provide audit logging of sensitive input.
+
+## API
+
+All endpoints return JSON; API responses use `Cache-Control: no-store`.
+
+| Method | Route | Behavior |
+| --- | --- | --- |
+| GET | `/api/health` | Database readiness and scheme count |
+| GET | `/api/categories` | Focus areas and their counts |
+| GET | `/api/schemes?q=scholarship&category=Education+and+scholarships&page=1&limit=12&sort=name` | Search, filter, sort, page and total count |
+| GET | `/api/scheme/<id>` | Full scheme record |
+| GET | `/api/compare?id=EDU001&id=EDU002` | Ordered comparison of 2–3 different records |
+| POST | `/api/chat` | Validate current answer and return next question or candidates |
+| POST | `/api/recommend` | Return ranked candidates for a supplied profile |
+| GET | `/api/workspace` | Current browser's shortlist, status counts, CSRF token |
+| PUT | `/api/workspace/schemes/<id>` | Idempotently save a scheme |
+| PATCH | `/api/workspace/schemes/<id>` | Update status with `{"status":"researching"}` |
+| DELETE | `/api/workspace/schemes/<id>` | Remove a saved scheme |
+| DELETE | `/api/workspace` | Delete all saves and rotate workspace identity |
+
+Workspace mutations require the browser session cookie and the `X-CSRF-Token` header obtained from `GET /api/workspace`. Invalid inputs return structured errors with appropriate 400, 403, 404 or 413 responses. For backward compatibility, catalogue requests without a page or limit return all matching records.
+
+### Example
+
+```bash
+curl 'http://127.0.0.1:5000/api/schemes?q=scholarship&page=1&limit=5'
+curl 'http://127.0.0.1:5000/api/compare?id=EDU001&id=EDU002'
+curl -X POST http://127.0.0.1:5000/api/recommend \
+  -H 'Content-Type: application/json' \
+  -d '{"profile":{"interests":["Education and scholarships"],"age":21,"employment_status":"Student"}}'
 ```
 
-## 📂 Project Structure
+## Recommendation approach
 
-```text
-government-scheme-recommender/
-├── app.py
-├── backend/
-│   ├── __init__.py
-│   ├── chatbot.py
-│   └── recommender.py
-├── data/
-│   └── government_schemes.csv
-├── static/
-│   ├── css/style.css
-│   └── js/script.js
-├── templates/index.html
-├── tests/
-│   └── test_recommender.py
-├── render.yaml
-├── requirements.txt
-└── README.md
-```
+The catalogue is matched against the supplied focus area and explicit known eligibility fields. Known conflicts can exclude a scheme. Relevant fields contribute to a relative score, while missing rules or incomplete answers generate verification notes. The engine produces reasons and a verification status for each candidate. It does **not** use an LLM or a trained ML model; the score is not an approval probability. Catalogue quality limits recommendation quality.
 
-## 🚀 Installation on Windows
+## Local development
 
-Open PowerShell in the project directory. Python 3.10 or newer is required.
-
-```powershell
-py -3 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
+```bash
+git clone https://github.com/prannoychandola/government-scheme-recommender.git
+cd government-scheme-recommender
+python -m venv .venv
+source .venv/bin/activate  # Windows: .venv\Scripts\activate
 python -m pip install -r requirements.txt
-```
-
-If PowerShell prevents environment activation, call the virtual environment directly:
-
-```powershell
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-```
-
-In VS Code, select `.venv\Scripts\python.exe` using **Python: Select Interpreter**.
-
-## ▶️ Run Locally
-
-```powershell
 python app.py
 ```
 
-Open [http://127.0.0.1:5000](http://127.0.0.1:5000). Stop the development server with `Ctrl+C`. The Flask debug server is for local development only and should not be exposed publicly.
+Open http://127.0.0.1:5000. The application initializes its database and private development signing key in the ignored `instance/` directory. Configure `DATABASE_PATH` and `SECRET_KEY` for a stable production environment; set `SESSION_COOKIE_SECURE=true` when using HTTPS.
 
-## ☁️ Live Deployment
+## Testing
 
-The project is deployed as a Flask web service on Render. GitHub hosts the source; GitHub Pages cannot run the Python backend.
-
-- 🌐 **Live app:** [government-scheme-recommender.onrender.com](https://government-scheme-recommender.onrender.com/)
-- 📦 **Source:** [github.com/prannoychandola/government-scheme-recommender](https://github.com/prannoychandola/government-scheme-recommender)
-- 🆓 **Current instance:** Render Free
-
-To deploy your own instance, create a Render **Web Service** from the public Git repository and configure:
-
-| Setting | Value |
-| --- | --- |
-| Runtime | Python 3 |
-| Branch | `main` |
-| Build command | `pip install -r requirements.txt` |
-| Start command | `gunicorn app:app` |
-| Health check | `/` |
-
-The included `render.yaml` can be used when creating a Render Blueprint. The currently published service was connected through Render's public Git repository option; manual redeployment may be required after future pushes. Free instances can spin down while idle, which may make the first request slower.
-
-## 🔌 API
-
-All API endpoints accept and return JSON except `GET /`, which serves the application page.
-
-| Method and route | Purpose |
-| --- | --- |
-| `GET /` | Serve the chatbot interface |
-| `GET /api/schemes` | List schemes; supports optional `category` and `q` query parameters |
-| `POST /api/recommend` | Rank schemes using a supplied profile |
-| `POST /api/chat` | Start or continue the guided conversation |
-| `GET /api/scheme/<scheme_id>` | Retrieve one scheme's details; returns 404 if not found |
-
-### `POST /api/recommend` example
-
-```json
-{
-  "profile": {
-    "interests": ["Agriculture"],
-    "age": 35,
-    "state": "Maharashtra",
-    "occupation": "Farmer"
-  }
-}
-```
-
-The response contains `count` and `recommendations`. Invalid request shapes or profile values return HTTP 400. Each recommendation includes its relative score, reasons, eligibility status, and verification notes.
-
-### `POST /api/chat` example
-
-```json
-{
-  "message": "",
-  "profile": {},
-  "stage": "start"
-}
-```
-
-Responses include the assistant's `reply`, the current `stage`, the `profile`, and question metadata when more input is needed. The completed conversation response also includes recommendations.
-
-## 📊 Dataset
-
-`data/government_schemes.csv` contains 100 catalogue entries with fields for scheme ID and name, department, category, description, eligibility, age, gender, income, state, education, occupation, benefits, application process, website, required documents, verification status, and source note.
-
-This is a manually curated demonstration dataset, not an official or exhaustive live feed. Details that have not been independently confirmed are marked `Unknown - verify`; general directory links are not presented as validated scheme-specific sources. Some entries may be historical, umbrella programmes, or subject to changed rules. Confirm current details with the relevant official department before acting.
-
-## 🧮 Recommendation Methodology
-
-1. Validate and normalize the information supplied by the user.
-2. Exclude a scheme only when a known eligibility rule explicitly conflicts with the profile.
-3. Rank remaining candidates using interest relevance and known matching criteria.
-4. Explain matching factors and list criteria that are missing or need verification.
-
-Unknown rules are not assumed to be satisfied. The score is a relative rule-match ranking, not a probability, confidence value, or eligibility decision. The API returns at most 50 results.
-
-## 🧪 Tests
-
-Run the test suite from the project root:
-
-```powershell
+```bash
 python -m unittest discover -s tests -v
 ```
 
-Coverage includes catalogue integrity, eligibility filtering, whole-term and gender matching, recommendation explanations, invalid chatbot input, numeric parsing, skip handling, the full conversation flow, API validation, and scheme details. GitHub Actions runs the suite on Python 3.11 and 3.12.
+The suite covers catalogue contracts, recommendation rules and validation, chat transitions, filtered and paginated queries, comparisons, workspace CRUD/idempotency, cross-browser isolation, CSRF validation, restart persistence, catalogue reseeding, expiry and security headers.
 
-## 🖼️ Screenshots
+To exercise the frontend in Chromium:
 
-Try the [live application](https://government-scheme-recommender.onrender.com/) to view the current interface. Screenshots can be added here as the project evolves.
+```bash
+python -m pip install playwright
+python -m playwright install chromium
+python scripts/browser_smoke.py
+```
 
-## ⚠️ Limitations
+The browser smoke test starts an isolated temporary application server and runs desktop and mobile workflows. GitHub Actions runs the Python suite on Python 3.11 and 3.12 and the browser smoke test on Chromium.
 
-- The catalogue is static, manually curated, incomplete, and not independently audited.
-- Scheme eligibility, benefits, documents, availability, deadlines, and application steps can vary and change over time.
-- Some entries may be umbrella, historical, or otherwise not currently open programmes.
-- Text matching is literal and intentionally simple; it does not understand all synonyms or languages.
-- This project does not use ML, NLP, an LLM, authentication, or persistent user storage.
-- The free hosting tier can spin down when idle, and its terms may change.
+## Deployment and trade-offs
 
-## 🔮 Future Improvements
+The free Render blueprint runs Gunicorn with a health check. The local SQLite file and signing key are ignored by Git; **Render free web services do not provide persistent local disks**, so a restart or redeploy may lose saved workspaces. For durable single-instance deployment, configure a persistent volume and point `DATABASE_PATH` to it; use a stable secret. For horizontally scaled deployments, migrate to a shared managed relational database (such as PostgreSQL) and add operational monitoring and authentication if cross-device accounts are needed. This project does not claim those capabilities are already deployed.
 
-- Verify catalogue entries against dated official guidelines and source links.
-- Add data freshness checks and a documented review/update workflow.
-- Improve controlled vocabularies, language support, and matching coverage.
-- Expand state-specific eligibility and accessibility testing.
-- Add deployment monitoring and automated deployment through a connected repository Blueprint.
+SQLite and ordinary indexed filters are appropriate for a 100-record catalogue and lightweight anonymous tracking. There are no external API dependencies for normal discovery, no AI inference cost, and no fake live government application tracking. The dataset is not real-time; improvements to scheme-specific source verification remain necessary.
 
-## 🔐 Privacy and Safety
+## Project layout
 
-The app does not request Aadhaar numbers, bank account information, passwords, or payment details. It does not persist conversation profiles. Avoid entering sensitive personal information, and use official government channels for applications and authoritative eligibility guidance.
-
-**Reliability:** Both recommendation and chat routes validate client-supplied profile field types, numeric ranges and bounded interest lists. Browser restart cancels in-flight chat/detail requests and invalidates stale responses. Scheme details use latest-request-wins behavior. Catalogue contents and official-verification caveats remain unchanged.
-
-**Operational checks:** `GET /api/health` reports readiness and catalogue size without returning profile data. Each process loads and validates the catalogue at startup, including required fields and unique scheme IDs; restart workers when replacing the CSV. Requests are capped at 16 KB, API responses are marked no-store, and the local Flask runner does not enable the debug console. A new conversation or skipped field discards prior answers.
+```text
+app.py                    Flask API, cookies, validation, security headers
+backend/database.py       SQLite schema, ingestion, reads and writes
+backend/chatbot.py        Guided questionnaire
+backend/recommender.py    Catalogue contract, matching engine
+data/                     CSV seed catalogue
+templates/index.html      Application shell
+static/css/style.css      Responsive design
+static/js/script.js       Browser navigation, networking and state
+tests/                    Python unit and integration tests
+scripts/browser_smoke.py   Real-browser workflow smoke test
+.github/workflows/         CI
+render.yaml               Deployment configuration
+```
