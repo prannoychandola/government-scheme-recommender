@@ -122,7 +122,7 @@ def _parse_value(stage: str, message: str) -> Any:
 def handle_chat(message: str, profile: dict[str, Any], stage: str, schemes: list[dict[str, str]]) -> dict[str, Any]:
     clean_profile = dict(profile)
     if stage == "start":
-        return {"reply": _field("interests")["question"], "profile": clean_profile, **_field("interests")}
+        return {"reply": _field("interests")["question"], "profile": {}, **_field("interests")}
     if stage == "complete":
         text = re.sub(r"[^a-z ]", " ", message.casefold()).strip()
         text = re.sub(r"\s+", " ", text)
@@ -153,8 +153,13 @@ def handle_chat(message: str, profile: dict[str, Any], stage: str, schemes: list
             return {"reply": str(error), "profile": clean_profile, **_field(stage)}
         if value is not None:
             clean_profile[stage] = value
+        else:
+            clean_profile.pop(stage, None)
     elif not FLOW[index][4]:
         return {"reply": "Choose an area or type a short interest so I can focus the search.", "profile": clean_profile, **_field(stage)}
+
+    else:
+        clean_profile.pop(stage, None)
 
     if index + 1 < len(FLOW):
         next_stage = FLOW[index + 1][0]

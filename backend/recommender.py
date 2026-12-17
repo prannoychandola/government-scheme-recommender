@@ -23,14 +23,27 @@ PROFILE_LIMITS = {
 def load_schemes(csv_path: str | Path) -> list[dict[str, str]]:
     with Path(csv_path).open("r", encoding="utf-8-sig", newline="") as source:
         reader = csv.DictReader(source)
-        missing = set(FIELDS) - set(reader.fieldnames or [])
+        columns = reader.fieldnames or []
+        if len(set(columns)) != len(columns):
+            raise ValueError("Scheme CSV contains duplicate column names.")
+        missing = set(FIELDS) - set(columns)
         if missing:
             raise ValueError(f"Scheme data is missing columns: {', '.join(sorted(missing))}")
-        return [
-            {field: (row.get(field) or "").strip() for field in FIELDS}
-            for row in reader
-            if row.get("scheme_id") and row.get("scheme_name")
-        ]
+        rows = []
+        ids = set()
+        for number, row in enumerate(reader, start=2):
+            if None in row or any(row.get(field) is None for field in FIELDS):
+                raise ValueError(f"Malformed scheme CSV row {number}.")
+            item = {field: (row[field] or "").strip() for field in FIELDS}
+            if not item["scheme_id"] or not item["scheme_name"] or not item["category"]:
+                raise ValueError(f"Scheme CSV row {number} is missing a required identifier, name or category.")
+            if item["scheme_id"] in ids:
+                raise ValueError(f"Duplicate scheme ID at CSV row {number}.")
+            ids.add(item["scheme_id"])
+            rows.append(item)
+        if not rows:
+            raise ValueError("Scheme catalogue is empty.")
+        return rows
 
 
 def _unknown(value: Any) -> bool:

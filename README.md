@@ -221,3 +221,5 @@ Try the [live application](https://government-scheme-recommender.onrender.com/) 
 The app does not request Aadhaar numbers, bank account information, passwords, or payment details. It does not persist conversation profiles. Avoid entering sensitive personal information, and use official government channels for applications and authoritative eligibility guidance.
 
 **Reliability:** Both recommendation and chat routes validate client-supplied profile field types, numeric ranges and bounded interest lists. Browser restart cancels in-flight chat/detail requests and invalidates stale responses. Scheme details use latest-request-wins behavior. Catalogue contents and official-verification caveats remain unchanged.
+
+**Operational checks:** `GET /api/health` reports readiness and catalogue size without returning profile data. Each process loads and validates the catalogue at startup, including required fields and unique scheme IDs; restart workers when replacing the CSV. Requests are capped at 16 KB, API responses are marked no-store, and the local Flask runner does not enable the debug console. A new conversation or skipped field discards prior answers.
