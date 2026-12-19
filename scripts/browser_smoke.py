@@ -6,9 +6,7 @@ import tempfile
 from threading import Thread
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from app import create_app
 from playwright.sync_api import sync_playwright, expect
-from werkzeug.serving import make_server
 
 
 def run(base_url):
@@ -91,7 +89,25 @@ def run(base_url):
         print("Browser smoke test passed: catalogue, details, compare, saves, isolation, tracking, matching, mobile.")
 
 
-if __name__ == "__main__":
+if __name__ == "__main__" and "--static" in sys.argv:
+    from functools import partial
+    from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+    from build_pages import build
+
+    with tempfile.TemporaryDirectory() as temp:
+        build(temp)
+        handler = partial(SimpleHTTPRequestHandler, directory=temp)
+        server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+        thread = Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            run(f"http://127.0.0.1:{server.server_port}")
+        finally:
+            server.shutdown()
+            thread.join()
+elif __name__ == "__main__":
+    from app import create_app
+    from werkzeug.serving import make_server
     with tempfile.TemporaryDirectory() as temp:
         app = create_app(config={"DATABASE_PATH":str(Path(temp)/"smoke.sqlite3"),"SECRET_KEY":"browser-test-only","SESSION_COOKIE_SECURE":False})
         server = make_server("127.0.0.1",0,app)

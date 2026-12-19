@@ -4,7 +4,7 @@
 
 A full-stack Python web application for discovering, comparing and tracking Indian public schemes. Built with **Flask, SQLite, HTML/CSS and JavaScript**, with a transparent rule-based recommendation engine.
 
-**[Live application](https://government-scheme-recommender.onrender.com/)** · **[Automated checks](https://github.com/prannoychandola/government-scheme-recommender/actions)** · **[Deployment implementation commit](https://github.com/prannoychandola/government-scheme-recommender/commit/a3a5675842e4da7fe042dbc5a7fea2b74cac3a0b)**
+**[Live Flask + SQLite application](https://government-scheme-recommender.onrender.com/)** · **[Instant browser demo](https://prannoychandola.github.io/government-scheme-recommender/)** · **[Automated checks](https://github.com/prannoychandola/government-scheme-recommender/actions)** · **[Deployment implementation commit](https://github.com/prannoychandola/government-scheme-recommender/commit/a3a5675842e4da7fe042dbc5a7fea2b74cac3a0b)**
 
 > Independent educational project, not a government service. Catalogue records are directory-level entries, not independently verified eligibility rules. Confirm current terms on official portals. Do not enter Aadhaar numbers, bank details, passwords or other sensitive identifiers.
 
@@ -165,3 +165,13 @@ scripts/browser_smoke.py   Real-browser workflow smoke test
 .github/workflows/         CI
 render.yaml               Deployment configuration
 ```
+
+## Instant GitHub Pages fallback
+
+The static deployment builds from the same public CSV and guided-question constants as the Flask application. It uses the same interface for browsing, filtering, comparison, guided rule matching and shortlist tracking. No Python or database is running on Pages: JavaScript performs the matching locally and stores only saved scheme IDs and statuses in browser storage, separate from the live workspace. Answers remain in tab memory. Browser-only demo parity is checked against the Python engine across 221 test profiles and 36 guided responses, plus catalogue, comparison and workspace tests; the same desktop/mobile UI smoke test runs on the generated site.
+
+    python scripts/test_static_parity.py
+    python scripts/build_pages.py _site
+    python -m http.server 8000 --directory _site
+
+The static demo is intended for instant portfolio exploration during Render cold starts; the live application remains the canonical backend and database demonstration. The catalogue is a bundled educational snapshot, not a verified government eligibility determination.

@@ -1,0 +1,28 @@
+"use strict";
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const {createStaticApi} = require("./api.js");
+(async () => {
+  const data = JSON.parse(fs.readFileSync(0,"utf8"));
+  const storage = new Map();
+  const adapter = {getItem:key=>storage.get(key),setItem:(key,value)=>storage.set(key,value)};
+  const {api,recommend,chat}=createStaticApi(data.snapshot,adapter);
+  for (const {profile,expected} of data.profiles) assert.deepEqual(recommend(profile),expected,JSON.stringify(profile));
+  for (const {args,expected} of data.dialogues) assert.deepEqual(chat(args),expected,JSON.stringify(args));
+  const cat=await api("/api/categories");
+  assert.equal(cat.total,data.snapshot.schemes.length);
+  assert.equal(cat.categories.length,9);
+  const list=await api("/api/schemes?page=2&limit=12");
+  assert.deepEqual(list.schemes,data.snapshot.schemes.slice(12,24));
+  const [a,b]=list.schemes.map(s=>s.scheme_id);
+  assert.equal((await api("/api/scheme/"+a)).scheme.scheme_id,a);
+  assert.equal((await api("/api/compare?id="+a+"&id="+b)).schemes.length,2);
+  await api("/api/workspace/schemes/"+a,{method:"PUT"});
+  await api("/api/workspace/schemes/"+a,{method:"PATCH",body:JSON.stringify({status:"researching"})});
+  assert.equal((await createStaticApi(data.snapshot,adapter).api("/api/workspace")).counts.researching,1);
+  assert.equal((await createStaticApi(data.snapshot).api("/api/workspace")).total,0);
+  assert.equal((await api("/api/workspace/schemes/"+a,{method:"DELETE"})).total,0);
+  assert.equal((await api("/api/workspace",{method:"DELETE"})).total,0);
+  assert.deepEqual(JSON.parse([...storage.values()][0]),[]);
+  console.log("Static catalogue, comparison and local workspace verified.");
+})().catch(e=>{console.error(e);process.exitCode=1});
