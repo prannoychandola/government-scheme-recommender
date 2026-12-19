@@ -175,3 +175,5 @@ The static deployment builds from the same public CSV and guided-question consta
     python -m http.server 8000 --directory _site
 
 The static demo is intended for instant portfolio exploration during Render cold starts; the live application remains the canonical backend and database demonstration. The catalogue is a bundled educational snapshot, not a verified government eligibility determination.
+
+**Verified 19 December 2026 (IST):** [Backend tests](https://github.com/prannoychandola/government-scheme-recommender/actions/runs/50495408377) and [static build, parity tests, desktop/mobile smoke, and Pages deployment](https://github.com/prannoychandola/government-scheme-recommender/actions/runs/50495408375) passed. The deployed static catalogue loaded all 100 records in nine categories, and the guided browser-only flow returned 12 example candidates. The live Flask health endpoint also returned ready with SQLite and 100 schemes.
